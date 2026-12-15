@@ -1,9 +1,14 @@
 # Yeelight Ceiling 3/4 (MT7697N) → Tasmota over Wi-Fi
 
-Moves a Yeelight **Ceiling 3** (`yeelink.light.ceiling3`, YLXD01YL) or **Ceiling 4**
-(`yeelink.light.ceiling4`, YLXD02YL) from the stock Xiaomi firmware to
+Moves a Yeelight **Ceiling 3** (`yeelink.light.ceiling3`) or **Ceiling 4**
+(`yeelink.light.ceiling4`, YLXD02YL, Jiaoyue 650) from the stock Xiaomi firmware to
 [Tasmota-MediaTek](https://github.com/DOCaCola/Tasmota-MediaTek). Everything goes over Wi-Fi:
 there is no UART, no flash programmer and the lamp stays closed.
+
+The model ID is what matters: the scripts read it from the lamp (`miIO.info`) and refuse any
+other. Home Assistant lists `ceiling3` as YLXD05YL (Jiaoyue 480) and possibly YLXD04YL
+(Jiaoyue 450). The Ceiling 3 tested here is a 450 mm lamp. YLXD01YL is a different lamp
+(`ceiling1`/`ceiling13`), the one Tasmota-MediaTek's light driver is named after.
 
 Both lamps were migrated this way on real hardware (Ceiling 3 from stock 2.0.2_0048, Ceiling 4
 from 2.0.2_0056).
