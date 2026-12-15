@@ -136,5 +136,3 @@ account, and the LinkIt files come from the Tasmota-MediaTek setup.
 - klarnet2009 for the Ceiling 3 firmware analysis, the local-OTA patch, the miio and cloud
   tooling, and the Ceiling 3 symbol map.
 - DOCaCola for Tasmota-MediaTek.
-
-Developed with AI assistance (Claude Code), and tested on both lamps by the author.
