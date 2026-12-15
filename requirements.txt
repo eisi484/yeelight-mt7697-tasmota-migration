@@ -1,0 +1,6 @@
+# this repository
+unicorn>=2.0
+# klarnet2009/yeelight-ceiling3-firmware-patch (miio client, cloud login, OTA rebuild)
+requests
+cryptography
+qrcode

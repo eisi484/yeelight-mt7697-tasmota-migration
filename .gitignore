@@ -1,0 +1,8 @@
+# Firmware, dumps, tokens and anything built from them never go into this repository.
+firmware/
+dumps/
+secrets/
+*.bin
+*.elf
+*.o
+__pycache__/
