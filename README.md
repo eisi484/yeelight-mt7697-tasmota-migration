@@ -7,7 +7,8 @@ there is no UART, no flash programmer and the lamp stays closed.
 
 The model ID is what matters: the scripts read it from the lamp (`miIO.info`) and refuse any
 other. Home Assistant lists `ceiling3` as YLXD05YL (Jiaoyue 480) and possibly YLXD04YL
-(Jiaoyue 450). The Ceiling 3 tested here is a 450 mm lamp. YLXD01YL is a different lamp
+(Jiaoyue 450). The Ceiling 3 tested here is a YLXD04YL (Jiaoyue 450, per its type label) that
+reports `yeelink.light.ceiling3`. YLXD01YL is a different lamp
 (`ceiling1`/`ceiling13`), the one Tasmota-MediaTek's light driver is named after.
 
 Both lamps were migrated this way on real hardware (Ceiling 3 from stock 2.0.2_0048, Ceiling 4
