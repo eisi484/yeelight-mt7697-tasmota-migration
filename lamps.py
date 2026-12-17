@@ -2,7 +2,7 @@
 check the bytes they patch or hook, so a different firmware version is refused instead of
 being patched blindly.
 
-Flash layout (identical on both lamps, 4 MiB GD25Q32):
+Flash layout (identical on all lamps, 4 MiB):
   0x000000 stock FOTA bootloader     0x071000 application        0x20a000 FOTA staging (part[3])
   0x339000 "TMD" boot flag block     0x339e00 FOTA trigger (u32 0x004D4D4D)
 """
@@ -46,8 +46,34 @@ LAMPS = {
                    'puts': 0x2000054e, 'printf': 0x20000550, 'irq_save': 0x20005a84,
                    'irq_restore': 0x20005a8c, 'sha_init': 0x20002e10, 'sha_append': 0x20002e2c,
                    'sha_end': 0x20002e98, 'gpt_count': 0x200034e8},
+        # same lamp and firmware, newer bootloader build (SDK_V4.0.0, 2018/08/08), read from
+        # a second YLXD02YL and picked by SHA-1 of the loader
+        'loader_variants': {
+            'c076c6256d0424976f1ed3ad9398a1391d063326': {
+                'length': 0x6ea0, 'start': 0x20001128, 'jump': 0x2000122c, 'sp': 0x2000a224 - 0x20,
+                'init': 0x20000cb4, 'erase': 0x20000cc0, 'read': 0x20000cca, 'write': 0x20000cd8,
+                'puts': 0x200012ba, 'printf': 0x200012bc, 'irq_save': 0x20005d20,
+                'irq_restore': 0x20005d28, 'sha_init': 0x20000e18, 'sha_append': 0x20000e34,
+                'sha_end': 0x20000ea0, 'gpt_count': 0x2000025c},
+        },
+    },
+    # YLXD01YL: installed straight from stock by install_ceiling1.py, without a transition image,
+    # so there are no patch addresses and there is no flash dump. Checked in 0193: do_ota
+    # 0x10100a58 accepts miIO.ota from the cloud; app_fw_close 0x100ae2fc checks the CRC32 (a
+    # signature only if the request sets "signed_file"); staging 0x20a000 and trigger 0x339e00
+    # (0x10082ae0) are the same as on the Ceiling 3/4.
+    'ceiling1': {
+        'model': 'yeelink.light.ceiling1',
+        'stock_version': '2.0.6_0193',
+        'stock_md5': 'a2b0531aa8c7a7c63ff54f1e6c8a31d7',
+        'info': {'hw_ver': 'MTK7697', 'wifi_fw_ver': '20200914130257'},
+        'tasmota_lamp': 'ylxd01yl',        # name of this lamp in Tasmota-MediaTek
+        # length reserved for the application segment, as in stock 0193: it ends before the
+        # staging area, even if a loader erases the whole length at once
+        'app_part_len': 0x130000,
     },
 }
+TRANSITION_LAMPS = [lamp for lamp, p in LAMPS.items() if 'ext' in p]   # two stages, with a flash dump
 
 OTA_PATCH_OLD, OTA_PATCH_NEW = bytes.fromhex('13d4'), bytes.fromhex('13e0')   # bmi -> b
 

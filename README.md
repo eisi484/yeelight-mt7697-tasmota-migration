@@ -1,25 +1,27 @@
-# Yeelight Ceiling 3/4 (MT7697N) → Tasmota over Wi-Fi
+# Yeelight Ceiling 1/3/4 (MT7697N) → Tasmota over Wi-Fi
 
-Moves a Yeelight **Ceiling 3** (`yeelink.light.ceiling3`) or **Ceiling 4**
-(`yeelink.light.ceiling4`, YLXD02YL, Jiaoyue 650) from the stock Xiaomi firmware to
+Moves a Yeelight **Ceiling 1** (`yeelink.light.ceiling1`, YLXD01YL), **Ceiling 3**
+(`yeelink.light.ceiling3`) or **Ceiling 4** (`yeelink.light.ceiling4`, YLXD02YL, Jiaoyue 650) from the stock Xiaomi firmware to
 [Tasmota-MediaTek](https://github.com/DOCaCola/Tasmota-MediaTek). Everything goes over Wi-Fi:
 there is no UART, no flash programmer and the lamp stays closed.
 
 The model ID is what matters: the scripts read it from the lamp (`miIO.info`) and refuse any
 other. Home Assistant lists `ceiling3` as YLXD05YL (Jiaoyue 480) and possibly YLXD04YL
 (Jiaoyue 450). The Ceiling 3 tested here is a YLXD04YL (Jiaoyue 450, per its type label) that
-reports `yeelink.light.ceiling3`. YLXD01YL is a different lamp
-(`ceiling1`/`ceiling13`), the one Tasmota-MediaTek's light driver is named after.
+reports `yeelink.light.ceiling3`. YLXD01YL is the lamp
+Tasmota-MediaTek's light driver is named after; only its `ceiling1` variant is supported here,
+not `ceiling13`.
 
-Both lamps were migrated this way on real hardware (Ceiling 3 from stock 2.0.2_0048, Ceiling 4
-from 2.0.2_0056).
+All three were migrated on real hardware: Ceiling 3 from stock 2.0.2_0048, Ceiling 4 from
+2.0.2_0056, and two Ceiling 1 from 2.0.6_0193. The Ceiling 1 takes a shorter route, see
+[Ceiling 1](#ceiling-1).
 
 > **Risk.** This rewrites the lamp's bootloader. For about half a second at the end of the copy,
 > a power cut leaves a lamp that needs UART or a flash programmer to recover. There is no scripted way
-> back to stock. Keep the flash dumps from stage 1, because they are the only backup. You use this
-> at your own risk.
+> back to stock. Keep the flash dumps from stage 1, because they are the only backup (the
+> Ceiling 1 route has none). You use this at your own risk.
 
-## How it works
+## How it works (Ceiling 3/4)
 
 1. **Transition image (stage 1).** The stock OTA, with three small changes:
    - A read-only handler is appended for the debug method `miIO.iperf_client`. It returns
@@ -47,7 +49,8 @@ from 2.0.2_0056).
 
 ## Requirements
 
-- The exact stock version: Ceiling 3 **2.0.2_0048** or Ceiling 4 **2.0.2_0056**. Every patched
+- The exact stock version: Ceiling 1 **2.0.6_0193**, Ceiling 3 **2.0.2_0048** or Ceiling 4
+  **2.0.2_0056**. Every patched
   or hooked address is checked, and anything else is refused.
 - Linux, Python 3, `pip install -r requirements.txt`, and an `arm-none-eabi` toolchain for
   `make` (tested with xPack GCC 13.3.1).
@@ -64,9 +67,10 @@ from 2.0.2_0056).
 - The lamp downloads OTA files from your computer on **port 80**. The scripts serve on 8080,
   so forward the port while an install runs. With firewalld:
   `sudo firewall-cmd --add-forward-port=port=80:proto=tcp:toport=8080`, and afterwards the
-  same command with `--remove-forward-port`.
+  same command with `--remove-forward-port`. If your user may open port 80 itself (macOS), set
+  `OTA_PORT=80` instead.
 
-## Steps
+## Steps (Ceiling 3/4)
 
 ```sh
 pip install -r requirements.txt
@@ -105,6 +109,41 @@ For the Ceiling 3, use `ceiling3` everywhere.
   password, and so does the migration package built from it. Everything under `firmware/`,
   `dumps/` and `secrets/` is private and ignored by git.
 
+## Ceiling 1
+
+Stock 2.0.6_0193 takes the migration package as it is: `miIO.ota` through the Xiaomi cloud relay,
+a CRC32 check and the same staging area as on the Ceiling 3/4. So there is no transition image,
+but also **no flash dump**: nothing is backed up, and the lamp's own bootloader is not seen
+beforehand. Two things take the place of `emu_bootloader.py`:
+
+- `emu_flash_chips.py` runs other MediaTek loader builds with their own flash drivers against
+  three modelled flash chips. It does not run the loader of your lamp.
+- The **stock rehearsal** installs the unmodified stock OTA again, the same way. It shows that
+  the relay, the download and your lamp's bootloader work. If it fails, stop there.
+
+```sh
+# 0. Update the lamp to 2.0.6_0193 in the app, then get its token and the stock OTA
+python3 cloud_fetch.py
+
+# 1. Tasmota for the YLXD01YL, in Tasmota-MediaTek (--lamp ylxd01yl is the default)
+#    build.py --application --compiler gcc13-sdk-runtime [--config-override]
+
+# 2. package: build and test
+make migrate/reset_stub.bin
+python3 build_migration.py ceiling1
+python3 emu_flash_chips.py --cuts 8
+python3 -m unittest test_install_ceiling1                       # stock OTA code on the package
+
+# 3. rehearsal with stock firmware, then Tasmota; each needs a QR login
+python3 install_ceiling1.py <lamp-ip> --image stock             # checks only
+python3 install_ceiling1.py <lamp-ip> --image stock --go        # asks for "STOCK"
+python3 install_ceiling1.py <lamp-ip> --image tasmota --go      # asks for "MIGRATE"
+```
+
+Leave the wall switch on until the lamp is back on the network. From the request to Tasmota on
+Wi-Fi it took about one minute. The light can be off after the first start; `PowerOnState 1` makes
+it come on with the wall switch.
+
 ## After the migration
 
 - **HTTP API:** Tasmota's `/cm` endpoint on this port answers only with a `Referer` header,
@@ -126,6 +165,7 @@ For the Ceiling 3, use `ceiling3` everywhere.
 | `dump_flash.py`, `verify_dump.py` | Flash backup over miio |
 | `migrate/reset_stub.S` | Resets the chip after the stock loader's copy, so the new loader starts |
 | `build_migration.py`, `emu_bootloader.py`, `install_migration.py` | Stage 2 |
+| `install_ceiling1.py`, `test_install_ceiling1.py`, `emu_flash_chips.py` | Ceiling 1: rehearsal and install, tests |
 | `mmm.py` | MMM OTA container parser |
 
 This repository contains no firmware, dumps or Xiaomi code. The stock OTA comes from your own
