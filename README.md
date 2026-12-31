@@ -118,8 +118,10 @@ beforehand. Two things take the place of `emu_bootloader.py`:
 
 - `emu_flash_chips.py` runs other MediaTek loader builds with their own flash drivers against
   three modelled flash chips. It does not run the loader of your lamp.
-- The **stock rehearsal** installs the unmodified stock OTA again, the same way. It shows that
-  the relay, the download and your lamp's bootloader work. If it fails, stop there.
+- The **stock rehearsal** sends the same firmware version the lamp already runs. It tests the
+  cloud relay, the download and the reboot. It cannot prove that the bootloader copied the
+  firmware: the lamp would report the same version even if it ignored the package.
+  If the rehearsal fails, stop there.
 
 ```sh
 # 0. Update the lamp to 2.0.6_0193 in the app, then get its token and the stock OTA

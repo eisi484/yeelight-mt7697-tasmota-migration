@@ -2,16 +2,15 @@
 
     python3 install_ceiling1.py <lamp-ip> --image stock|tasmota [--token FILE] [--cloud de] [--go]
 
-stock    the unmodified stock OTA again. Harmless rehearsal: tests the cloud relay, the download
-         and the copy by this lamp's own bootloader without foreign firmware.
+stock    send the unmodified stock OTA to test the cloud relay, download and reboot.
+         Since the version is unchanged, this cannot prove that the bootloader copied the firmware.
 tasmota  the migration package from build_migration.py ceiling1. No way back to stock.
 
 Stock firmware accepts miIO.ota only through the Xiaomi cloud, so --go needs a QR login. The
 lamp downloads from this computer on port 80 (see README). Without --go only local checks run;
 the lamp is asked for miIO.info, nothing is sent to the cloud.
 
-There is no flash dump on this route, so the bootloader of your lamp has not been seen. The
-rehearsal is the only test of it on the real lamp: do it first, and stop if it fails.
+This route produces no flash dump. Run the stock rehearsal first and stop if it fails.
 """
 import argparse
 import hashlib
@@ -105,6 +104,7 @@ def main():
             log.write(line + '\n')
 
     path, data = load_image(a.image)
+    SECRETS.mkdir(mode=0o700, exist_ok=True)
     say(f'image OK: {path.name} {len(data)} bytes sha256 {hashlib.sha256(data).hexdigest()}')
     M, X = miio(a.ip, a.token, LAMP)
     dev = M.Miio(a.ip, M.token())
@@ -144,7 +144,8 @@ def main():
     if result == 'timeout':
         say('no reboot seen within 15 min: not installed, or still busy. Do not cut the power yet.')
     elif a.image == 'stock':
-        say('lamp rebooted into stock. Rehearsal OK if the download is listed above.')
+        say('Lamp rebooted. Check the download log above. The rehearsal tests the cloud relay, '
+            'download and reboot. It cannot prove that the bootloader copied the firmware.')
     elif result == 'silent':
         say('lamp silent on miio: wait 2 more minutes, then look for the Tasmota access point.')
     else:
