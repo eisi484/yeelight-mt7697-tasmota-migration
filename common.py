@@ -31,7 +31,7 @@ def klarnet():
 
 
 def miio(ip, token_file=None, lamp=None):
-    """klarnet's miio_ota configured for one lamp: IP, token, logs/QR in secrets/, server port 8080."""
+    """klarnet's miio_ota configured for one lamp: IP, token, logs/QR in secrets/, server port."""
     klarnet()
     saved, sys.argv = sys.argv, sys.argv[:1]          # miio_ota reads options from argv on import
     try:
@@ -44,7 +44,7 @@ def miio(ip, token_file=None, lamp=None):
     M.IP = ip
     M.HERE = str(SECRETS)
     X.HERE = str(SECRETS)
-    M.OPTS = {'port': '8080'}                         # forward port 80 -> 8080, see README
+    M.OPTS = {'port': os.environ.get('OTA_PORT', '8080')}     # forward port 80 to it, see README
     M.token = lambda: token_file.read_text().strip()
     return M, X
 

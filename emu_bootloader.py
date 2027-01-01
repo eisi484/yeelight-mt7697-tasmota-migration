@@ -26,7 +26,7 @@ from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_A
 
 import build_migration as BM
 from common import FIRMWARE
-from lamps import LAMPS, migration_name
+from lamps import LAMPS, TRANSITION_LAMPS, migration_name
 from mmm import parse
 
 FLASH_SIZE = 0x400000
@@ -388,11 +388,15 @@ def tests_after(final):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('lamp', choices=LAMPS)
+    ap.add_argument('lamp', choices=TRANSITION_LAMPS)
     ap.add_argument('dump', help='4 MiB flash dump of this lamp (dump_flash.py)')
     a = ap.parse_args()
     L = LAMPS[a.lamp]['loader']
     DUMP = Path(a.dump)
+    for sha, variant in LAMPS[a.lamp].get('loader_variants', {}).items():
+        if hashlib.sha1(DUMP.read_bytes()[:variant['length']]).hexdigest() == sha:
+            L = variant
+            print(f'bootloader variant {sha[:12]}')
     PKG = FIRMWARE / migration_name(a.lamp)
     final = main()
     tests_after(final)

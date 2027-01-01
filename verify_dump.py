@@ -6,12 +6,12 @@ import hashlib
 import sys
 
 from common import FIRMWARE
-from lamps import LAMPS, transition_name
+from lamps import TRANSITION_LAMPS, transition_name
 from mmm import parse
 
 
 def main():
-    if len(sys.argv) != 4 or sys.argv[1] not in LAMPS:
+    if len(sys.argv) != 4 or sys.argv[1] not in TRANSITION_LAMPS:
         raise SystemExit(__doc__)
     a, b = (open(p, 'rb').read() for p in sys.argv[2:4])
     ok = len(a) == len(b) == 0x400000

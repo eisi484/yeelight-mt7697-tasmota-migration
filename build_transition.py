@@ -15,7 +15,7 @@ import struct
 import sys
 
 from common import FIRMWARE, HERE, klarnet
-from lamps import LAMPS, OTA_PATCH_NEW, OTA_PATCH_OLD, stock_name, transition_name
+from lamps import LAMPS, OTA_PATCH_NEW, OTA_PATCH_OLD, TRANSITION_LAMPS, stock_name, transition_name
 from mmm import parse
 
 BASE = 0x10071000
@@ -59,6 +59,6 @@ def build(lamp):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or sys.argv[1] not in LAMPS:
+    if len(sys.argv) != 2 or sys.argv[1] not in TRANSITION_LAMPS:
         raise SystemExit(__doc__)
     build(sys.argv[1])

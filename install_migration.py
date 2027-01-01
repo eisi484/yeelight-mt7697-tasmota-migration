@@ -12,16 +12,17 @@ carries Wi-Fi credentials). Do not cut the power during the copy.
 """
 import argparse
 import hashlib
+import re
 import time
 
 from common import FIRMWARE, SECRETS, miio
-from lamps import LAMPS, expected_info, migration_name
+from lamps import TRANSITION_LAMPS, expected_info, migration_name
 from mmm import parse
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('lamp', choices=LAMPS)
+    ap.add_argument('lamp', choices=TRANSITION_LAMPS)
     ap.add_argument('ip')
     ap.add_argument('--token')
     ap.add_argument('--go', action='store_true')
@@ -63,7 +64,7 @@ def main():
         raise SystemExit('aborted')
 
     srv, url, md5, hits = M.serve(str(image))
-    url = url.replace(':8080/', '/')
+    url = re.sub(r':\d+/', '/', url, count=1)
     log(f'serving {url}')
     params = {'mode': 'normal', 'install': '1', 'app_url': url, 'file_md5': md5, 'proc': 'dnld install'}
     r = dev.call('miIO.ota', params)

@@ -16,7 +16,7 @@ from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_A
                                UC_ARM_REG_R2, UC_ARM_REG_SP)
 
 from common import FIRMWARE
-from lamps import LAMPS, transition_name
+from lamps import LAMPS, TRANSITION_LAMPS, transition_name
 from mmm import parse
 
 BASE = 0x10071000
@@ -97,6 +97,6 @@ def main(lamp):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or sys.argv[1] not in LAMPS:
+    if len(sys.argv) != 2 or sys.argv[1] not in TRANSITION_LAMPS:
         raise SystemExit(__doc__)
     sys.exit(0 if main(sys.argv[1]) else 1)

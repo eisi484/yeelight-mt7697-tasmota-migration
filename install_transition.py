@@ -10,16 +10,17 @@ forward 80 -> 8080 while it runs (see README). Without --go only the checks run.
 import argparse
 import hashlib
 import json
+import re
 import time
 
 from common import FIRMWARE, SECRETS, miio
-from lamps import LAMPS, expected_info, transition_name
+from lamps import LAMPS, TRANSITION_LAMPS, expected_info, transition_name
 from mmm import parse
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('lamp', choices=LAMPS)
+    ap.add_argument('lamp', choices=TRANSITION_LAMPS)
     ap.add_argument('ip')
     ap.add_argument('--token')
     ap.add_argument('--cloud', default='de', help='Xiaomi cloud region of your account')
@@ -53,8 +54,8 @@ def main():
     import requests
     life0 = info.get('life') or 0
     srv, url, md5, hits = M.serve(str(image))
-    url = url.replace(':8080/', '/')
-    say(f'serving {url} (port 80 must be forwarded to 8080)')
+    url = re.sub(r':\d+/', '/', url, count=1)
+    say(f'serving {url} (forward port 80 to this server, see README)')
     params = {'mode': 'normal', 'install': '1', 'app_url': url, 'file_md5': md5, 'proc': 'dnld install'}
     s = requests.Session()
     s.headers['User-Agent'] = X.AGENT

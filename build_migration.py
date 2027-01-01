@@ -1,10 +1,10 @@
 """Stage 2: build the Tasmota migration package for the stock FOTA bootloader.
 
-    python3 build_migration.py ceiling3|ceiling4 [--tasmota DIR]
+    python3 build_migration.py ceiling1|ceiling3|ceiling4 [--tasmota DIR]
 
-The lamp runs the transition image (local miIO.ota allowed). Its app stages an MMM package at
-0x20a000 and sets the trigger; the stock bootloader then copies the segments in order and
-jumps to 0x10071001.
+The app in the lamp (the transition image; on the Ceiling 1 the stock firmware) stages an MMM
+package at 0x20a000 and sets the trigger; the stock bootloader then copies the segments in order
+and jumps to 0x10071001.
 
 Segments, in write order (the loader at 0x0 comes last, so an interruption before it is
 resumed by the stock loader on the next boot):
@@ -49,8 +49,9 @@ def load_tasmota(lamp):
     elf = (TASMOTA / 'tasmota.elf').read_bytes()
     app = (TASMOTA / 'tasmota.bin').read_bytes()
     meta = json.loads((TASMOTA / 'result.json').read_text())
-    if meta.get('lamp_calibration') != lamp:
-        raise SystemExit(f"Tasmota build is for {meta.get('lamp_calibration')!r}, not {lamp!r}: build it with --lamp {lamp}")
+    built_for = meta.get('lamp_calibration', 'ylxd01yl')       # builds without --lamp are for the YLXD01YL
+    if built_for != lamp:
+        raise SystemExit(f"Tasmota build is for {built_for!r}, not {lamp!r}: build it with --lamp {lamp}")
     assert meta['sha256'] == hashlib.sha256(app).hexdigest()
     phoff, = struct.unpack_from('<I', elf, 0x1c)
     n, = struct.unpack_from('<H', elf, 0x2c)
@@ -119,10 +120,11 @@ def build(lamp):
     assert hashlib.sha1(loader).hexdigest() == LOADER_SHA1
     assert hashlib.sha1(radio).hexdigest() == RADIO_SHA1
     assert len(loader) <= 0x8000 and 0x10000 + len(radio) <= 0x71000 and len(stub) <= 0x8000
-    app = load_tasmota(lamp)
+    app = load_tasmota(LAMPS[lamp].get('tasmota_lamp', lamp))
 
     segs = [
-        segment(0x071000, stub + b'\xff' * (0x8000 - len(stub)) + app, 0x266000 - 0x071000),
+        segment(0x071000, stub + b'\xff' * (0x8000 - len(stub)) + app,
+                LAMPS[lamp].get('app_part_len', 0x266000 - 0x071000)),
         segment(0x010000, radio, 0x071000 - 0x010000),
         fill_segment(lamp, 0x3ef000, 0x11000),
         padded_segment(0x000000, loader, 0x8000),
